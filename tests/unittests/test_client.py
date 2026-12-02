@@ -141,6 +141,24 @@ class TestExports(unittest.TestCase):
         self.assertTrue(self.client.wait_for_export("test", export_id))
         self.client.enqueue_export.assert_called_once_with("test", export_id)
 
+    @unittest.mock.patch("time.sleep")
+    def test_poll_interval_backs_off_to_cap(self, mocked_sleep):
+        """Waits start at MIN_POLL_INTERVAL and double until capped at poll_interval."""
+        self.client.poll_interval = 60
+        self.client.poll_export = unittest.mock.MagicMock(side_effect=["Queued"] * 5 + ["Completed"])
+
+        self.client.wait_for_export("test", "123")
+        self.assertEqual([c.args[0] for c in mocked_sleep.call_args_list], [10, 20, 40, 60, 60])
+
+    @unittest.mock.patch("time.sleep")
+    def test_poll_interval_never_exceeds_poll_interval(self, mocked_sleep):
+        """A poll_interval below MIN_POLL_INTERVAL caps the very first wait."""
+        self.client.poll_interval = 5
+        self.client.poll_export = unittest.mock.MagicMock(side_effect=["Queued", "Queued", "Completed"])
+
+        self.client.wait_for_export("test", "123")
+        self.assertEqual([c.args[0] for c in mocked_sleep.call_args_list], [5, 5])
+
     def test_api_exception(self):
         """Ensures API exceptions during polling are re-raised by wait_for_export."""
         export_id = "123"
