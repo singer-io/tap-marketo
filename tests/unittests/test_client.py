@@ -144,11 +144,11 @@ class TestExports(unittest.TestCase):
     @unittest.mock.patch("time.sleep")
     def test_poll_interval_backs_off_to_cap(self, mocked_sleep):
         """Waits start at MIN_POLL_INTERVAL and double until capped at poll_interval."""
-        self.client.poll_interval = 60
-        self.client.poll_export = unittest.mock.MagicMock(side_effect=["Queued"] * 5 + ["Completed"])
+        self.client.poll_interval = 300
+        self.client.poll_export = unittest.mock.MagicMock(side_effect=["Queued"] * 6 + ["Completed"])
 
         self.client.wait_for_export("test", "123")
-        self.assertEqual([c.args[0] for c in mocked_sleep.call_args_list], [10, 20, 40, 60, 60])
+        self.assertEqual([c.args[0] for c in mocked_sleep.call_args_list], [30, 60, 120, 240, 300, 300])
 
     @unittest.mock.patch("time.sleep")
     def test_poll_interval_never_exceeds_poll_interval(self, mocked_sleep):
