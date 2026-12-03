@@ -1,5 +1,8 @@
 # Changelog
 
+# 3.0.1
+  * Poll bulk export status with exponential backoff, starting at 30 seconds and capped at `poll_interval`, instead of a fixed 5 minute wait. Reduces the time spent on empty or quickly completed export windows.
+
 # 3.0.0
   * Addressed replication key issues for merge table. [#122](https://github.com/singer-io/tap-marketo/pull/122)
   * Emit `valid-replication-keys` as a list instead of a string to conform to the Singer spec.
