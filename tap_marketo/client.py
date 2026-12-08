@@ -17,6 +17,7 @@ def utcnow():
 # By default, jobs will run for 3 hours and be polled every 5 minutes.
 JOB_TIMEOUT = 60 * 180
 POLL_INTERVAL = 60 * 5
+MIN_POLL_INTERVAL = 30
 
 # If Corona is not supported, an error "1035" will be returned by the API.
 # http://developers.marketo.com/rest-api/bulk-extract/bulk-lead-extract/#filters
@@ -360,6 +361,9 @@ class Client:
         # Poll the export status until it enters a finalized state or
         # exceeds the job timeout time.
         timeout_time = utcnow().add(seconds=self.job_timeout)
+        # Start with short waits so quick exports (e.g. empty windows) finish
+        # promptly, doubling up to poll_interval for long-running exports.
+        interval = min(MIN_POLL_INTERVAL, self.poll_interval)
         while utcnow() < timeout_time:
             status = self.poll_export(stream_type, export_id)
             singer.log_info("export %s status is %s", export_id, status)
@@ -376,7 +380,8 @@ class Client:
             elif status == "Completed":
                 return True
 
-            time.sleep(self.poll_interval)
+            time.sleep(interval)
+            interval = min(interval * 2, self.poll_interval)
 
         raise ExportFailed("Export timed out after {} minutes".format(self.job_timeout / 60))
 
